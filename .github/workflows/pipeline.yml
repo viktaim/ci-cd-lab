@@ -1,3 +1,4 @@
+
 name: Pipeline
 
 on:
@@ -8,9 +9,10 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install HTMLHint
         run: npm install -g htmlhint
@@ -26,3 +28,25 @@ jobs:
           docker run -d -p 8080:80 --name test-site ci-cd-lab
           sleep 3
           curl --fail http://localhost:8080
+          echo "OK"
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push Docker image
+        run: |
+          IMAGE_NAME=ghcr.io/${{ github.repository }}
+          docker build -t $IMAGE_NAME:latest .
+          docker push $IMAGE_NAME:latest
