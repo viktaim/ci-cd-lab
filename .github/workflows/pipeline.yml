@@ -1,0 +1,28 @@
+name: Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install HTMLHint
+        run: npm install -g htmlhint
+
+      - name: Validate HTML
+        run: htmlhint index.html
+
+      - name: Build Docker image
+        run: docker build -t ci-cd-lab .
+
+      - name: Smoke test container
+        run: |
+          docker run -d -p 8080:80 --name test-site ci-cd-lab
+          sleep 3
+          curl --fail http://localhost:8080
